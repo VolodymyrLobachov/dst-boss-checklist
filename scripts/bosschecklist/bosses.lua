@@ -7,6 +7,8 @@ Fields:
   title         optional fixed title, used when there is no good STRINGS.NAMES entry
   prefabs       prefabs that count as this boss being defeated
   require_all   if true, every prefab in `prefabs` must be defeated (e.g. Twins of Terror)
+  any_of        instead of require_all: groups of prefabs; the boss counts once every prefab of
+                any one group is defeated (e.g. the two kinds of Ink Blight). See bosschecklist/defeat_rule
   kind          "miniboss" for a mini-boss that appears by chance: always shown in the book (in its
                 own colour) and never blocks the progression (unless the "Mini-bosses" mod option says
                 otherwise). Without `kind` the entry is a boss (see bosschecklist/kind)
@@ -437,6 +439,130 @@ local BOSSES =
         summon = "Follow the tracks from a Suspicious Dirt Pile. Instead of a Koalefant, a hunt sometimes ends with a Varg or an Ewecus. The chance is about 5% early on and grows to 33% by day 100.",
         tips = "It keeps howling for Hounds. Kill it quickly, or the pack only gets bigger.",
     },
+    {
+        id = "gingerbreadwarg",
+        title_prefab = "gingerbreadwarg",
+        prefabs = { "gingerbreadwarg" },
+        scrapbook = "gingerbreadwarg",
+        loot_table = "gingerbreadwarg",
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Surface",
+        when = "Winter's Feast only",
+        respawn = "Can appear again at the end of a later Gingerbread Pig chase.",
+        summon = "During Winter's Feast a Gingerbread Pig appears near a player every few days. Chase it: it runs off and leaves a trail of Cookie Crumbles. After a few chases, the trail can end with a Gingerbread Varg instead of Gingerbread Pig Houses (a 20% chance).",
+        tips = "Electric attacks do not hurt it.",
+    },
+    {
+        id = "rabbitking",
+        title_prefab = "rabbitking_aggressive",
+        prefabs = { "rabbitking_aggressive" },
+        scrapbook = "rabbitking_aggressive",
+        extra_drops =
+        {
+            { prefab = "monstermeat" },
+            { prefab = "beardhair", count = 2 },
+            { prefab = "rabbitkingspear" },
+        },
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Surface",
+        when = "Any season",
+        respawn_tuning = "RABBITKING_COOLDOWN",
+        summon = "Killing rabbits (1 point each) and Bunnymen (3 points) angers the Rabbit King: at 21 to 30 points he comes for you. He also comes angry if you call him by feeding Carrots to rabbit holes while carrying meat, or if you hit the Benevolent Rabbit King.",
+        tips = "He calls Bunnymen to fight for him.",
+    },
+
+    -------------------------------------------------------------------------
+    -- Mini-bosses: Caves and rifts
+    -------------------------------------------------------------------------
+    {
+        id = "rocky_boss",
+        title_prefab = "rocky_boss",
+        prefabs = { "rocky_boss" },
+        scrapbook = "rocky_boss",
+        extra_drops =
+        {
+            { prefab = "armor_rocky" },
+            { prefab = "rocks", count = 2 },
+            { prefab = "meat" },
+            { prefab = "flint", count = 2 },
+            { prefab = "nitre", count = 4, note = "Only when Acid Rain has covered it in nitre." },
+        },
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Caves: Rock Lobster herds",
+        when = "Any season",
+        respawn = "A new one can grow 10 to 20 days after the last one is gone.",
+        summon = "Every 10 to 20 days, while there is no Rock Master, one Rock Lobster in a herd in the Caves grows into a Rock Master.",
+        tips = "Rock Lobsters nearby join the fight, so lure it away from the herd.",
+    },
+    {
+        id = "bat_boss",
+        title_prefab = "bat_boss",
+        prefabs = { "bat_boss" },
+        scrapbook = "bat_boss",
+        loot_table = "bat_boss",
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Caves: Big Bat Cave",
+        when = "Any season",
+        respawn_tuning = "BATBOSSCAVE_REGEN_PERIOD",
+        summon = "Lives in the Big Bat Cave in the Caves and flies out when a player comes close.",
+        tips = "Its Bat Hat keeps Batilisks, Naked Mole Bats and the Hound Batilisk friendly, but slowly drains your health.",
+    },
+    {
+        id = "lunarthrall_plant",
+        title_prefab = "lunarthrall_plant",
+        prefabs = { "lunarthrall_plant" },
+        scrapbook = "lunarthrall_plant",
+        extra_drops =
+        {
+            { prefab = "lunarplant_husk", count = 2 },
+            { prefab = "plantmeat", count = 2 },
+        },
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Surface",
+        when = "While a Lunar Rift is at full size",
+        respawn = "More come in waves while a Lunar Rift is at full size.",
+        summon = "Once a Lunar Rift has grown to full size, Gestalts come out of it in waves and take over plants (berry bushes, grass, saplings, farm plants), turning them into Deadly Brightshades.",
+        tips = "It deals planar damage and lashes out with vines.",
+    },
+    {
+        id = "shadowthrall",
+        title_prefab = "shadowthrall_hands",
+        prefabs = { "shadowthrall_hands", "shadowthrall_horns", "shadowthrall_wings", "shadowthrall_mouth" },
+        any_of =
+        {
+            { "shadowthrall_hands", "shadowthrall_horns", "shadowthrall_wings" },
+            { "shadowthrall_mouth" },
+        },
+        scrapbook = "shadowthrall_hands",
+        loot_table = { "shadowthrall_hands", "shadowthrall_horns", "shadowthrall_wings" },
+        drops_note = "The trio's drops added together. The hidden kind drops about the same each.",
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Caves: Nightmare Fissures",
+        when = "While a Shadow Rift is open",
+        respawn_tuning = "FISSURE_COOLDOWN_DEFEATED_ANY_THRALLS",
+        summon = "While a Shadow Rift is open, the Nightmare Fissure nearest to a player erupts and Ink Blights come out: either a trio of three different ones, or three hidden ones that must be brought out of the shadows first.",
+        tips = "Counts once the whole trio is defeated, or one of the hidden kind.",
+    },
+    {
+        id = "shadowthrall_centipede",
+        title_prefab = "shadowthrall_centipede",
+        prefabs = { "shadowthrall_centipede_head" },
+        scrapbook = "shadowthrall_centipede_head",
+        loot_table = "shadowthrall_centipede_head",
+        category = "Mini Boss",
+        kind = "miniboss",
+        location = "Caves: Fumarole",
+        when = "While a Shadow Rift is open",
+        respawn = "Comes back when a new Shadow Rift opens.",
+        summon = "While a Shadow Rift is open, it lives in the Fumarole in the Caves. It leaves when the rift closes.",
+        tips = "Its body is a chain of up to 20 segments that share one health bar.",
+    },
 
     -------------------------------------------------------------------------
     -- Shadow pieces & skeletons
@@ -667,16 +793,16 @@ local BOSSES =
 -- Bosses missing from this list go last.
 local ORDER =
 {
-    "spiderqueen", "leif", "lordfruitfly",
-    "deerclops", "deciduous_monster", "moose", "spat", "antlion", "warg", "bearger", "klaus",
+    "spiderqueen", "leif", "lordfruitfly", "rabbitking",
+    "deerclops", "deciduous_monster", "moose", "spat", "antlion", "warg", "gingerbreadwarg", "bearger", "klaus",
     "eyeofterror", "shadowchess", "stalker_forest",
     "malbatross", "dragonfly", "beequeen",
-    "minotaur", "stalker", "toadstool", "twinsofterror", "worm_boss",
+    "rocky_boss", "bat_boss", "minotaur", "stalker", "toadstool", "twinsofterror", "worm_boss",
     "crabking", "sharkboi", "stalker_atrium", "toadstool_dark",
     "alterguardian", "daywalker", "daywalker2",
-    "mutateddeerclops", "mutatedwarg", "mutatedbearger",
+    "mutateddeerclops", "mutatedwarg", "mutatedbearger", "lunarthrall_plant",
     "alterguardian_lunarrift", "wagboss_robot", "alterguardian_scion",
-    "rocky_boss_shadow", "bat_boss_shadow", "worm_boss_shadow",
+    "shadowthrall", "shadowthrall_centipede", "rocky_boss_shadow", "bat_boss_shadow", "worm_boss_shadow",
     "shrouden", "charlie_boss", "vault_pillar_guard",
 }
 

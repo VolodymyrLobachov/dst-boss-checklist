@@ -4,11 +4,11 @@ A checklist and guide book for DST bosses, inspired by Terraria's Boss Checklist
 
 - **Book**: press **B**, or click the book button in the bottom-right corner (left of the map button). The book opens in the centre of the screen; **Esc** closes it. In a game alone the open book pauses the world, like the Cookbook (when Autopause is on in the game's options). The key, the button and the book size (Default, or Large: as big as the Cookbook) are set by each player for themselves in the main menu (Mods → Boss Checklist → Configure Mod; the world's mod settings do not show them), and take effect the next time you join a world; every other option is set by the host.
 - **Manual marking** of bosses is off by default; it can be enabled for admins or everyone in the mod settings.
-- **Left page**: all 38 bosses the game's Scrapbook marks as bosses, plus three mini-bosses the game does not mark (Varg, Ewecus, Poison Birchnut Tree), in progression order, with a check mark when defeated.
+- **Left page**: all 38 bosses the game's Scrapbook marks as bosses, plus 10 mini-bosses the game does not mark (Varg, Ewecus, Poison Birchnut Tree, Gingerbread Varg, Wrathful Rabbit King, Rock Master, Hound Batilisk, Deadly Brightshade, Ink Blight, Mega Blight), in progression order, with a check mark when defeated.
 - **Events**: things to do once in a world, tracked like bosses: the Moon Stone ritual, a game with JIMBO, Pearl's Pearl, powering the Ancient Archive, Wagstaff's Moon Storm experiment, opening the Lunar and Shadow Rifts, and Charlie's three stage plays (The Enchanted Doll, The Pall, A Task Complete). They are always shown, never block the boss progression and are announced in chat when first done.
 - **Holidays**: the game's seasonal special events (Hallowed Nights, Winter's Feast, Midsummer Cawnival and every "Year of the..."). The ones running in this world are pinned to the top of the list and marked "Now"; the others are listed last, in grey. Their page says what to do during the holiday. Holidays are never counted or marked.
 - **Tabs**: the tabs on top of the book, in the style of the game's Cookbook, show everything (All) or only bosses, mini-bosses, events or holidays. Each player picks a tab for themselves. The counter at the top counts only what the tab shows.
-- **Progression reveal**: defeated bosses are always shown. Of the undefeated ones, only the next two are shown (so you can skip a boss you can't reach yet; change this with **Bosses shown ahead**); the rest appear as a black silhouette with "???" until they are defeated. Mini-bosses that appear by chance (Spider Queen, Treeguard, Lord of the Fruit Flies, Poison Birchnut Tree, Ewecus, Varg) are always shown, in blue, and never take one of those two places (change this with **Mini-bosses**). Killing a boss out of order reveals it too. Set **Boss reveal** to **All visible** to turn this off.
+- **Progression reveal**: defeated bosses are always shown. Of the undefeated ones, only the next two are shown (so you can skip a boss you can't reach yet; change this with **Bosses shown ahead**); the rest appear as a black silhouette with "???" until they are defeated. Mini-bosses (Spider Queen, Treeguard, Lord of the Fruit Flies and the 10 above) are always shown, in blue, and never take one of those two places (change this with **Mini-bosses**). Killing a boss out of order reveals it too. Set **Boss reveal** to **All visible** to turn this off.
 - **Right page**: portrait, location and season, health and damage, respawn time, how to find or summon it, drops with chances, and tips. A page taller than the book scrolls with the mouse wheel or the arrows on its right.
 - **Kill tracking**: done on the server and saved with the world. It is synced between the surface and the caves and shared with all players.
 
@@ -25,6 +25,7 @@ scripts/bosschecklist/bosses.lua          boss definitions (guide text, prefabs,
 scripts/bosschecklist/events.lua          event definitions (guide text, rewards, how each one is detected)
 scripts/bosschecklist/holidays.lua        holiday definitions (which special event, what to do in it)
 scripts/bosschecklist/registry.lua        lookups over the definitions: by id, by prefab
+scripts/bosschecklist/defeat_rule.lua     when a boss made of several prefabs counts as defeated
 scripts/bosschecklist/kind.lua            kinds of entries (boss, mini-boss, event, holiday) used by the filters and progression
 scripts/bosschecklist/booklist.lua        rows of the left page, the progress counter, the filter rule (pure logic)
 scripts/bosschecklist/config.lua          mod settings + "may this player mark bosses" rule
@@ -59,7 +60,7 @@ A boss counts as defeated when one of these happens:
 - it enters a stategraph state tagged `defeated` (Frostjaw),
 - its `lootdropper:DropLoot` runs (Nightmare Werepig).
 
-Klaus counts only on his second, unchained death. The Poison Birchnut Tree counts when it is chopped down while it is a monster. The Twins of Terror count once both have died.
+Klaus counts only on his second, unchained death. The Poison Birchnut Tree counts when it is chopped down while it is a monster. The Twins of Terror count once both have died; Ink Blight counts once its whole trio has died, or one of its hidden kind (`any_of`).
 
 ### How events are detected
 Each event in `events.lua` has a `detect` table, and `main/events.lua` turns it into a listener on the server:
@@ -92,7 +93,8 @@ Run it from the mod folder; it needs a standalone Lua (5.1 or newer) and nothing
 - `test_drops` - how loot tables are added up and worded (`x2`, `x4-8`, `33%`)
 - `test_tracker` - recording and clearing defeats, saving, loading old saves
 - `test_codec`, `test_config`, `test_names` - the list format, settings and permissions, item names
-- `test_bosses` - the definitions in `bosses.lua`: required fields, order, mini-bosses
+- `test_bosses` - the definitions in `bosses.lua`: required fields, order, mini-bosses, `any_of` groups
+- `test_defeat_rule` - when a boss made of several prefabs counts as defeated (`require_all`, `any_of`)
 - `test_booklist` - which rows each tab shows and in what order, the progress counter
 - `test_events` - the definitions in `events.lua` and each event's check (Moon Stone, JIMBO, plays, rifts)
 - `test_holidays` - the definitions in `holidays.lua` (every game holiday once), never tracked, translated titles

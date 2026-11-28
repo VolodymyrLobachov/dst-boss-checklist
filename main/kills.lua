@@ -8,6 +8,7 @@
 local G = GLOBAL
 local require = G.require
 
+local DefeatRule = require("bosschecklist/defeat_rule")
 local Registry = require("bosschecklist/registry")
 
 -- Bosses with several "deaths" (e.g. Klaus) only count once every final_check passes.
@@ -20,17 +21,6 @@ local function is_final_defeat(inst, bosses)
     return true
 end
 
--- Bosses made of several prefabs (e.g. the Twins of Terror) need all of them defeated.
-local function is_complete(boss, tracker)
-    if boss.require_all then
-        for _, prefab in ipairs(boss.prefabs) do
-            if not tracker:HasPrefabKill(prefab) then
-                return false
-            end
-        end
-    end
-    return true
-end
 
 local function on_boss_defeated(inst)
     local bosses = Registry.by_prefab[inst.prefab]
@@ -45,8 +35,12 @@ local function on_boss_defeated(inst)
         return
     end
     tracker:RecordPrefabKill(inst.prefab)
+    local function has_kill(prefab)
+        return tracker:HasPrefabKill(prefab)
+    end
+    -- Bosses made of several prefabs (e.g. the Twins of Terror) may need more of them defeated.
     for _, boss in ipairs(bosses) do
-        if is_complete(boss, tracker) then
+        if DefeatRule.is_complete(boss, has_kill) then
             tracker:SetDefeated(boss.id)
         end
     end

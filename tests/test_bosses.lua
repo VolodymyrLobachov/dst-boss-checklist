@@ -4,7 +4,12 @@ local BOSSES = require("bosschecklist/bosses")
 local Kind = require("bosschecklist/kind")
 local Registry = require("bosschecklist/registry")
 
-local MINI_BOSSES = { "spiderqueen", "leif", "lordfruitfly", "deciduous_monster", "spat", "warg" }
+local MINI_BOSSES =
+{
+    "spiderqueen", "leif", "lordfruitfly", "deciduous_monster", "spat", "warg",
+    "gingerbreadwarg", "rabbitking", "rocky_boss", "bat_boss", "lunarthrall_plant",
+    "shadowthrall", "shadowthrall_centipede",
+}
 
 local function index_of(id)
     for i, boss in ipairs(BOSSES) do
@@ -70,7 +75,26 @@ return function(T)
         end
     end)
 
-    T.test("exactly the chance-based mini-bosses are mini-bosses", function()
+    T.test("any_of groups only name the boss's own prefabs and replace require_all", function()
+        for _, boss in ipairs(BOSSES) do
+            if boss.any_of ~= nil then
+                local where = "boss " .. boss.id
+                T.truthy(not boss.require_all, where .. ": any_of and require_all together")
+                local own = {}
+                for _, prefab in ipairs(boss.prefabs) do
+                    own[prefab] = true
+                end
+                for _, group in ipairs(boss.any_of) do
+                    T.truthy(#group > 0, where .. ": empty any_of group")
+                    for _, prefab in ipairs(group) do
+                        T.truthy(own[prefab], where .. ": " .. prefab .. " is in any_of but not in prefabs")
+                    end
+                end
+            end
+        end
+    end)
+
+    T.test("exactly the listed entries are mini-bosses", function()
         local minibosses = {}
         for _, boss in ipairs(BOSSES) do
             if Kind.of(boss) == Kind.MINIBOSS then
