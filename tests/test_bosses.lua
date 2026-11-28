@@ -1,11 +1,13 @@
 -- Checks the boss definitions themselves: a typo in bosses.lua should fail here, not in the game.
 
+local BOSSES = require("bosschecklist/bosses")
+local Kind = require("bosschecklist/kind")
 local Registry = require("bosschecklist/registry")
 
 local MINI_BOSSES = { "spiderqueen", "leif", "lordfruitfly", "deciduous_monster", "spat", "warg" }
 
 local function index_of(id)
-    for i, boss in ipairs(Registry.list) do
+    for i, boss in ipairs(BOSSES) do
         if boss.id == id then
             return i
         end
@@ -17,7 +19,7 @@ return function(T)
     T.suite("bosses")
 
     T.test("every boss has the fields the book and the kill detection need", function()
-        for _, boss in ipairs(Registry.list) do
+        for _, boss in ipairs(BOSSES) do
             local where = "boss " .. tostring(boss.id)
             T.truthy(type(boss.id) == "string" and boss.id:match("^[%w_]+$"), where .. ": id must be letters, digits, _")
             T.truthy(type(boss.prefabs) == "table" and #boss.prefabs > 0, where .. ": needs prefabs")
@@ -31,7 +33,7 @@ return function(T)
     end)
 
     T.test("extra drops are well formed", function()
-        for _, boss in ipairs(Registry.list) do
+        for _, boss in ipairs(BOSSES) do
             for _, drop in ipairs(boss.extra_drops or {}) do
                 local where = "boss " .. boss.id .. " extra drop " .. tostring(drop.prefab)
                 T.truthy(type(drop.prefab) == "string", where .. ": needs prefab")
@@ -42,7 +44,7 @@ return function(T)
     end)
 
     T.test("the registry finds every boss by id and by each of its prefabs", function()
-        for _, boss in ipairs(Registry.list) do
+        for _, boss in ipairs(BOSSES) do
             T.equal(Registry.by_id[boss.id], boss)
             for _, prefab in ipairs(boss.prefabs) do
                 local found = false
@@ -56,27 +58,34 @@ return function(T)
 
     T.test("every boss has a place in the progression order", function()
         -- Bosses missing from ORDER get a sort key of 1000 or more and end up last.
-        for _, boss in ipairs(Registry.list) do
+        for _, boss in ipairs(BOSSES) do
             T.truthy(boss._sort < 1000, "boss " .. boss.id .. " is missing from ORDER in bosses.lua")
         end
     end)
 
-    T.test("exactly the chance-based mini-bosses are optional", function()
-        local optional = {}
-        for _, boss in ipairs(Registry.list) do
-            if boss.optional then
-                optional[#optional + 1] = boss.id
+    T.test("every entry in bosses.lua is a boss or a mini-boss", function()
+        for _, boss in ipairs(BOSSES) do
+            local kind = Kind.of(boss)
+            T.truthy(kind == Kind.BOSS or kind == Kind.MINIBOSS, "boss " .. boss.id .. ": wrong kind " .. tostring(boss.kind))
+        end
+    end)
+
+    T.test("exactly the chance-based mini-bosses are mini-bosses", function()
+        local minibosses = {}
+        for _, boss in ipairs(BOSSES) do
+            if Kind.of(boss) == Kind.MINIBOSS then
+                minibosses[#minibosses + 1] = boss.id
             end
         end
-        table.sort(optional)
+        table.sort(minibosses)
         table.sort(MINI_BOSSES)
-        T.equal(optional, MINI_BOSSES)
+        T.equal(minibosses, MINI_BOSSES)
     end)
 
     T.test("the progression starts with Deerclops and keeps the questline order", function()
         local first_main
-        for _, boss in ipairs(Registry.list) do
-            if not boss.optional then
+        for _, boss in ipairs(BOSSES) do
+            if Kind.of(boss) == Kind.BOSS then
                 first_main = boss.id
                 break
             end

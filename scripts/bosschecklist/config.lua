@@ -5,6 +5,7 @@ local DEFAULTS =
 {
     toggle_key = "B",
     show_tab = true,
+    book_size = "default",       -- "default" | "large" (as big as the game's Cookbook)
     manual_marking = "none",     -- "all" | "admins" | "none"
     reveal_mode = "progression", -- "progression" | "all"
     reveal_count = 2,            -- undefeated bosses shown at once in progression mode
@@ -17,6 +18,7 @@ local CLIENT_OPTIONS =
 {
     toggle_key = true,
     show_tab = true,
+    book_size = true,
 }
 
 local Config =

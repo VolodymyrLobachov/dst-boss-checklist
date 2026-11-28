@@ -7,8 +7,9 @@ Fields:
   title         optional fixed title, used when there is no good STRINGS.NAMES entry
   prefabs       prefabs that count as this boss being defeated
   require_all   if true, every prefab in `prefabs` must be defeated (e.g. Twins of Terror)
-  optional      mini-boss that appears by chance: always shown in the book (in its own colour) and
-                never blocks the progression (unless the "Mini-bosses" mod option says otherwise)
+  kind          "miniboss" for a mini-boss that appears by chance: always shown in the book (in its
+                own colour) and never blocks the progression (unless the "Mini-bosses" mod option says
+                otherwise). Without `kind` the entry is a boss (see bosschecklist/kind)
   final_check   optional fn(inst): the defeat only counts when it returns true (e.g. Klaus's second death)
   loot_only     if true, the boss is only detected when it drops its loot (things that are not
                 creatures, e.g. the Poison Birchnut Tree, which is chopped down instead of killed)
@@ -344,7 +345,7 @@ local BOSSES =
             { prefab = "spiderhat" },
         },
         category = "Mini Boss",
-        optional = true,
+        kind = "miniboss",
         location = "Surface / Caves: spider dens",
         when = "Any season",
         summon = "A fully grown (tier 3) Spider Den eventually turns into a Spider Queen, who walks off to start new dens.",
@@ -361,7 +362,7 @@ local BOSSES =
             { prefab = "monstermeat" },
         },
         category = "Mini Boss",
-        optional = true,
+        kind = "miniboss",
         location = "Surface: forests",
         when = "Any season",
         summon = "Chopping down Evergreens has a small chance to wake a nearby tree as a Treeguard.",
@@ -378,7 +379,7 @@ local BOSSES =
             { prefab = "fruitflyfruit", note = "Only if you have no Friendly Fruit Fly yet." },
         },
         category = "Mini Boss",
-        optional = true,
+        kind = "miniboss",
         location = "Surface: farm plots",
         when = "Any season",
         summon = "Appears near player farms when there are many growing farm plants close together.",
@@ -403,7 +404,7 @@ local BOSSES =
             { prefab = "nightmarefuel", chance = 0.2 },
         },
         category = "Mini Boss",
-        optional = true,
+        kind = "miniboss",
         location = "Surface: Birchnut forests",
         when = "Autumn, Spring or Summer (not Winter)",
         respawn = "It calms down by itself after about half a day.",
@@ -417,7 +418,7 @@ local BOSSES =
         scrapbook = "spat",
         loot_table = "spat",
         category = "Mini Boss",
-        optional = true,
+        kind = "miniboss",
         location = "Surface",
         when = "Any season",
         summon = "Follow the tracks from a Suspicious Dirt Pile. Instead of a Koalefant, a hunt sometimes ends with an Ewecus or a Varg. The chance is about 5% early on and grows to 33% by day 100.",
@@ -430,7 +431,7 @@ local BOSSES =
         scrapbook = "warg",
         loot_table = "warg",
         category = "Mini Boss",
-        optional = true,
+        kind = "miniboss",
         location = "Surface",
         when = "Any season",
         summon = "Follow the tracks from a Suspicious Dirt Pile. Instead of a Koalefant, a hunt sometimes ends with a Varg or an Ewecus. The chance is about 5% early on and grows to 33% by day 100.",
@@ -662,7 +663,7 @@ local BOSSES =
 
 -- Progression order. Bosses unlock in this order in the book: only the first few undefeated ones
 -- (mod option "Bosses shown ahead", default 2) are shown, the rest stay hidden until they are
--- defeated. Bosses with `optional = true` are always shown and do not take one of those places.
+-- defeated. Mini-bosses (`kind = "miniboss"`) are always shown and do not take one of those places.
 -- Bosses missing from this list go last.
 local ORDER =
 {

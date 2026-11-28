@@ -7,9 +7,11 @@ Open the book (default key: B, or the book button in the bottom-right corner) to
 - how to find or summon it
 - what it drops, with exact drop chances read from the game's loot tables
 - health and damage
-- whether it has been defeated in this world (shared by all players and shards)]]
+- whether it has been defeated in this world (shared by all players and shards)
+
+It also tracks events to do once: the Moon Stone, JIMBO, Pearl's Pearl, the Ancient Archive, Wagstaff's experiment, the rifts and Charlie's stage plays, and shows which holidays run in the world and what to do in them.]]
 author = "Renco"
-version = "0.5.0"
+version = "0.6.0"
 
 api_version = 10
 dst_compatible = true
@@ -53,6 +55,18 @@ configuration_options =
             { description = "No", data = false },
         },
         default = true,
+        client = true,
+    },
+    {
+        name = "book_size",
+        label = "Book size",
+        hover = "Default: the book is sized like the rest of the HUD. Large: as big as the game's Cookbook (noticeably bigger on large screens). Each player sets this for themselves.",
+        options =
+        {
+            { description = "Default", data = "default" },
+            { description = "Large", data = "large" },
+        },
+        default = "default",
         client = true,
     },
     {

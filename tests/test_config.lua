@@ -12,6 +12,7 @@ return function(T)
         load({})
         T.equal(Config.toggle_key, "B")
         T.equal(Config.show_tab, true)
+        T.equal(Config.book_size, "default")
         T.equal(Config.manual_marking, "none")
         T.equal(Config.reveal_mode, "progression")
         T.equal(Config.reveal_count, 2)
@@ -41,14 +42,15 @@ return function(T)
         T.equal(Config.reveal_count, 2)
     end)
 
-    T.test("each player picks their own key and button, the host decides the game rules", function()
+    T.test("each player picks their own key, button and book size, the host decides the game rules", function()
         Config.load(function(name, get_local_config)
-            local player = { toggle_key = "K", show_tab = false }
-            local host = { toggle_key = "B", show_tab = true, reveal_mode = "all", manual_marking = "admins" }
+            local player = { toggle_key = "K", show_tab = false, book_size = "large" }
+            local host = { toggle_key = "B", show_tab = true, book_size = "default", reveal_mode = "all", manual_marking = "admins" }
             return (get_local_config and player or host)[name]
         end)
         T.equal(Config.toggle_key, "K")
         T.equal(Config.show_tab, false)
+        T.equal(Config.book_size, "large")
         T.equal(Config.reveal_mode, "all")
         T.equal(Config.manual_marking, "admins")
     end)

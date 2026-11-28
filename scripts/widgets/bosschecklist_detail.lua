@@ -1,38 +1,74 @@
--- Boss Checklist - right page of the book: everything about one boss
--- (status, stats, how to find it, drops, tips), or a silhouette while the boss is locked.
+-- Boss Checklist - right page of the book: everything about one boss or event
+-- (status, stats, how to find it, drops, tips), a silhouette while a boss is locked, or a holiday
+-- (whether it runs in this world and what to do in it).
 --
 -- Usage:
 --   local detail = parent:AddChild(BossDetail(width, height, function(boss_id, is_defeated) ... end))
---   detail:ShowBoss(boss, { status = STATUS.NEXT, defeated_day = nil, can_mark = false,
+--   detail:ShowEntry(entry, { status = STATUS.NEXT, defeated_day = nil, can_mark = false,
 --                           upcoming_names = { "Deerclops", "Moose/Goose" } })
+--   detail:ShowHoliday(holiday, is_active)
 -- The origin is the middle of the page's left edge. The page is built top to bottom: each
 -- _Add* method that takes a y starts there and returns the y below what it added.
+-- The look follows the game's Cookbook: a centred title over a flourish, the portrait in a slot
+-- frame, and centred section headings over a short line. Text never leaves the page: it is built
+-- on a widgets/bosschecklist_scrollpage, which scrolls when the text is taller than the page.
 
 local Widget = require "widgets/widget"
 local Image = require "widgets/image"
 local Text = require "widgets/text"
 local TEMPLATES = require "widgets/redux/templates"
+local ScrollPage = require "widgets/bosschecklist_scrollpage"
 local Drops = require "bosschecklist/drops"
 local GameData = require "bosschecklist/gamedata"
+local Kind = require "bosschecklist/kind"
 local UI = require "bosschecklist/ui"
 local STATUS = require("bosschecklist/progression").STATUS
 
-local PORTRAIT_SIZE = 110
+local TITLE_SIZE = 38
+local PORTRAIT_SIZE = 96         -- the slot frame; the picture inside is a bit smaller
+local PORTRAIT_PADDING = 12
 local LOCKED_PORTRAIT_SIZE = 220
-local SECTION_SIZE = 24
-local SECTION_GAP = 12
-local ICON_SIZE, ICON_GAP = 50, 6
+local SECTION_SIZE = 25
+local SECTION_GAP = 6
+local TITLE_LINE_SCALE = 0.8     -- quagmire_recipe_line_break.tex, 352 wide
+local SECTION_LINE_SCALE = 0.55  -- quagmire_recipe_line_veryshort.tex, 260 wide
+local ICON_SIZE, ICON_GAP = 56, 6
 local ICONS_PER_ROW = 8
 local MAX_DROP_ROWS = 2
 local MARK_BUTTON_SIZE = { 150, 40 }
 
 local STATUS_TEXT =
 {
-    [STATUS.OPTIONAL] = "Optional mini-boss",
-    [STATUS.NEXT] = "Next boss to defeat",
+    [STATUS.OPTIONAL] = "Optional mini-entry",
+    [STATUS.NEXT] = "Next entry to defeat",
     [STATUS.UPCOMING] = "Coming up (can be fought now)",
     [STATUS.PENDING] = "Not defeated yet",
 }
+
+-- Words that depend on the kind of entry: bosses are defeated, events are done.
+local BOSS_WORDS =
+{
+    done = "Defeated",
+    status = STATUS_TEXT,
+    how = "How to find / summon",
+    drops = "Drops",
+    mark = "Mark defeated",
+}
+local WORDS =
+{
+    [Kind.EVENT] =
+    {
+        done = "Done",
+        status = { [STATUS.OPTIONAL] = "Not done yet" },
+        how = "How to do it",
+        drops = "Rewards",
+        mark = "Mark done",
+    },
+}
+
+local function get_words(entry)
+    return WORDS[Kind.of(entry)] or BOSS_WORDS
+end
 
 local STATUS_COLOUR =
 {
@@ -40,17 +76,18 @@ local STATUS_COLOUR =
     [STATUS.OPTIONAL] = UI.OPTIONAL_COLOUR,
 }
 
-local function get_status_text(view)
+local function get_status_text(entry, view)
+    local words = get_words(entry)
     if view.status == STATUS.DEFEATED then
         local day = view.defeated_day or 0
-        return day > 0 and string.format("Defeated (first on day %d)", day) or "Defeated"
+        return day > 0 and string.format("%s (first on day %d)", words.done, day) or words.done
     end
-    return STATUS_TEXT[view.status] or STATUS_TEXT[STATUS.PENDING]
+    return words.status[view.status] or STATUS_TEXT[view.status] or STATUS_TEXT[STATUS.PENDING]
 end
 
--- "Health: 4000     Damage: 75 (+10 planar)", or nil when the game has no numbers for this boss.
-local function get_stats_line(boss)
-    local stats = GameData.get_stats(boss)
+-- "Health: 4000   Damage: 75 (+10 planar)", or nil when the game has no numbers for this boss.
+local function get_stats_line(entry)
+    local stats = GameData.get_stats(entry)
     if stats == nil then
         return nil
     end
@@ -62,7 +99,29 @@ local function get_stats_line(boss)
         local planar = stats.planardamage ~= nil and (" (+" .. stats.planardamage .. " planar)") or ""
         parts[#parts + 1] = "Damage: " .. stats.damage .. planar
     end
-    return #parts > 0 and table.concat(parts, "     ") or nil
+    return #parts > 0 and table.concat(parts, "   ") or nil
+end
+
+-- The lines beside the portrait: what and where, when, the status, then (for bosses) the
+-- Scrapbook numbers and the respawn time. Events skip those: the numbers of a place mean nothing.
+local function get_header_lines(entry, view)
+    local lines =
+    {
+        { string.format("%s  -  %s", entry.category or "Boss", entry.location or "?"), nil, 2 },
+        { "When: " .. (entry.when or "?") },
+        { get_status_text(entry, view), STATUS_COLOUR[view.status] or UI.HEADER_COLOUR },
+    }
+    if Kind.of(entry) ~= Kind.EVENT then
+        local stats = get_stats_line(entry)
+        if stats ~= nil then
+            lines[#lines + 1] = { stats }
+        end
+        local respawn = GameData.get_respawn_text(entry)
+        if respawn ~= nil then
+            lines[#lines + 1] = { "Respawn: " .. respawn, nil, 2 }
+        end
+    end
+    return lines
 end
 
 -------------------------------------------------------------------------------
@@ -71,112 +130,159 @@ local BossDetail = Class(Widget, function(self, width, height, on_mark)
     Widget._ctor(self, "BossChecklistDetail")
     self.page_w = width
     self.page_h = height
-    self.on_mark = on_mark -- fn(boss_id, is_defeated), called by the mark button
+    self.on_mark = on_mark -- fn(entry_id, is_defeated), called by the mark button
+    self.scroller = self:AddChild(ScrollPage(width, height))
+    self.page = self.scroller.page -- everything below is built on the scrolled page
 end)
 
 -- view: { status = STATUS.*, defeated_day = number or nil, can_mark = bool,
 --         upcoming_names = array of boss titles shown in the hint of a locked boss }
-function BossDetail:ShowBoss(boss, view)
-    self:KillAllChildren()
+function BossDetail:ShowEntry(entry, view)
+    self.scroller:Clear()
     if view.status == STATUS.LOCKED then
-        self:_BuildLocked(boss, view)
+        self:_BuildLocked(entry, view)
+        self.scroller:SetContentBottom(nil)
     else
-        self:_BuildRevealed(boss, view)
+        self.scroller:SetContentBottom(self:_BuildRevealed(entry, view))
     end
+end
+
+-------------------------------------------------------------------------------
+-- Holiday
+-------------------------------------------------------------------------------
+
+local HOLIDAY_STATUS =
+{
+    [true] = "Running in this world",
+    [false] = "Not running: the host can turn it on in the world settings",
+}
+
+function BossDetail:ShowHoliday(holiday, is_active)
+    self.scroller:Clear()
+    local width = self.page_w
+    local y = self:_AddTitle(holiday)
+    y = self:_AddHeader(holiday, y, {
+        { "Holiday" },
+        { HOLIDAY_STATUS[is_active == true], is_active and UI.HOLIDAY_ACTIVE_COLOUR or UI.LOCKED_COLOUR, 3 },
+    })
+    y = UI.add_paragraph(self.page, 0, y, width, holiday.summary, CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 2)
+    y = self:_AddSection("What to do", "- " .. table.concat(holiday.todo, "\n- "), y, width, 10)
+    if holiday.tips ~= nil then
+        y = self:_AddSection("Tips", holiday.tips, y, width, 3)
+    end
+    self.scroller:SetContentBottom(y)
 end
 
 -------------------------------------------------------------------------------
 -- Locked boss
 -------------------------------------------------------------------------------
 
-function BossDetail:_BuildLocked(boss, view)
+function BossDetail:_BuildLocked(entry, view)
     local center_x = self.page_w / 2
 
-    local portrait = UI.add_portrait(self, boss, LOCKED_PORTRAIT_SIZE, true)
+    local portrait = UI.add_portrait(self.page, entry, LOCKED_PORTRAIT_SIZE, true)
     portrait:SetPosition(center_x, 70)
 
-    local title = self:AddChild(Text(HEADERFONT, 40, UI.LOCKED_NAME, UI.HEADER_COLOUR))
+    local title = self.page:AddChild(Text(HEADERFONT, 40, UI.LOCKED_NAME, UI.HEADER_COLOUR))
+    title:SetClickable(false)
     title:SetPosition(center_x, -80)
 
     local names = view.upcoming_names or {}
     local hint = #names > 0
-        and string.format("Defeat %s to reveal the next boss.", table.concat(names, " or "))
+        and string.format("Defeat %s to reveal the next entry.", table.concat(names, " or "))
         or "Defeat earlier bosses to reveal this one."
-    local text = self:AddChild(Text(CHATFONT, UI.BODY_SIZE + 2, "", UI.TEXT_COLOUR))
+    local text = self.page:AddChild(Text(CHATFONT, UI.BODY_SIZE + 2, "", UI.TEXT_COLOUR))
+    text:SetClickable(false)
     text:SetMultilineTruncatedString(hint, 3, self.page_w - 40, nil, true)
     text:SetPosition(center_x, -130)
 
-    self:_AddMarkButton(boss, view, center_x, -200)
+    self:_AddMarkButton(entry, view, center_x, -200)
 end
 
 -------------------------------------------------------------------------------
--- Revealed boss
+-- Revealed boss or event
 -------------------------------------------------------------------------------
 
-function BossDetail:_BuildRevealed(boss, view)
-    local width = self.page_w - 20
-    local y = self:_AddHeader(boss, view, width)
-    y = self:_AddStats(boss, y, width)
-    y = self:_AddSection("How to find / summon", boss.summon or "?", y, width, 7)
-    y = self:_AddDrops(boss, y, width)
-    if boss.tips ~= nil then
-        self:_AddSection("Tips", boss.tips, y, width, 3)
+function BossDetail:_BuildRevealed(entry, view)
+    local width = self.page_w
+    local words = get_words(entry)
+    local y = self:_AddTitle(entry)
+    local lines_bottom
+    y, lines_bottom = self:_AddHeader(entry, y, get_header_lines(entry, view))
+    self:_AddMarkButton(entry, view, PORTRAIT_SIZE + 15 + MARK_BUTTON_SIZE[1] / 2, lines_bottom - MARK_BUTTON_SIZE[2] / 2 - 4)
+    y = math.min(y, lines_bottom - (view.can_mark and MARK_BUTTON_SIZE[2] + 8 or 0) - 10)
+    y = self:_AddSection(words.how, entry.summon or "?", y, width, 7)
+    y = self:_AddDrops(entry, words, y, width)
+    if entry.tips ~= nil then
+        y = self:_AddSection("Tips", entry.tips, y, width, 3)
     end
+    return y -- the bottom of the content
 end
 
+-- Adds a centred image from the Cookbook atlas (its lines and flourishes) at y.
+function BossDetail:_AddLine(tex, y, scale)
+    local line = self.page:AddChild(Image(UI.RECIPEBOOK_ATLAS, tex))
+    line:SetScale(scale, scale)
+    line:SetPosition(self.page_w / 2, y)
+    line:SetClickable(false)
+end
+
+-- A centred heading over a short line, then the body text (if any) below it.
 function BossDetail:_AddSection(title, body, y, width, max_lines)
-    y = UI.add_paragraph(self, 0, y - SECTION_GAP, width, title, HEADERFONT, SECTION_SIZE, UI.HEADER_COLOUR, 1)
+    local heading = self.page:AddChild(Text(HEADERFONT, SECTION_SIZE, title, UI.HEADER_COLOUR))
+    heading:SetClickable(false)
+    y = y - SECTION_GAP - SECTION_SIZE / 2
+    heading:SetPosition(self.page_w / 2, y)
+    y = y - SECTION_SIZE / 2 - 2
+    self:_AddLine("quagmire_recipe_line_veryshort.tex", y - 4, SECTION_LINE_SCALE)
+    y = y - 10
     if body ~= nil then
-        y = UI.add_paragraph(self, 0, y - 4, width, body, CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, max_lines)
+        y = UI.add_paragraph(self.page, 0, y - 2, width, body, CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, max_lines)
     end
     return y
 end
 
-function BossDetail:_AddHeader(boss, view, width)
-    local top = self.page_h / 2 - 40
+-- The centred title over a flourish, at the top of the page. Returns the y below it.
+function BossDetail:_AddTitle(entry)
+    local y = self.page_h / 2 - TITLE_SIZE / 2
+    local title = self.page:AddChild(Text(HEADERFONT, TITLE_SIZE, "", UI.HEADER_COLOUR))
+    title:SetClickable(false)
+    title:SetTruncatedString(GameData.get_title(entry), self.page_w, nil, true)
+    title:SetPosition(self.page_w / 2, y)
+    y = y - TITLE_SIZE / 2 - 12
+    self:_AddLine("quagmire_recipe_line_break.tex", y, TITLE_LINE_SCALE)
+    return y - 18
+end
 
-    local portrait = UI.add_portrait(self, boss, PORTRAIT_SIZE, false)
-    portrait:SetPosition(PORTRAIT_SIZE / 2, top - PORTRAIT_SIZE / 2)
+-- The portrait in a slot frame, with `lines` beside it: each line is { text, colour?, max_lines? }.
+-- Returns the y below the whole block, and the y below the lines (for something to go under them).
+function BossDetail:_AddHeader(entry, y, lines)
+    local frame = self.page:AddChild(Image(UI.RECIPEBOOK_ATLAS, "cookbook_known.tex"))
+    frame:ScaleToSize(PORTRAIT_SIZE, PORTRAIT_SIZE)
+    frame:SetClickable(false)
+    frame:SetPosition(PORTRAIT_SIZE / 2, y - PORTRAIT_SIZE / 2)
+    local portrait = UI.add_portrait(self.page, entry, PORTRAIT_SIZE - PORTRAIT_PADDING, false)
+    portrait:SetPosition(frame:GetPosition())
 
     local x = PORTRAIT_SIZE + 15
-    local text_w = width - x - 40
-    local y = top - 4
-    y = UI.add_paragraph(self, x, y, text_w, GameData.get_boss_title(boss), HEADERFONT, 36, UI.HEADER_COLOUR, 1)
-    y = UI.add_paragraph(self, x, y - 4, text_w,
-        string.format("%s  -  %s", boss.category or "Boss", boss.location or "?"),
-        CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 2)
-    y = UI.add_paragraph(self, x, y - 2, text_w, "When: " .. (boss.when or "?"),
-        CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 1)
-
-    local status_bottom = UI.add_paragraph(self, x, y - 6, 260, get_status_text(view),
-        CHATFONT, UI.BODY_SIZE, STATUS_COLOUR[view.status] or UI.HEADER_COLOUR, 1)
-    self:_AddMarkButton(boss, view, width - 110, y - 16)
-
-    -- Continue below whichever is lower: the text column or the portrait.
-    return math.min(status_bottom, top - PORTRAIT_SIZE - 5) - 10
+    local text_y = y - 2
+    for i, line in ipairs(lines) do
+        text_y = UI.add_paragraph(self.page, x, text_y - (i > 1 and 2 or 0), self.page_w - x, line[1],
+            CHATFONT, UI.BODY_SIZE, line[2] or UI.TEXT_COLOUR, line[3] or 1)
+    end
+    return math.min(text_y, y - PORTRAIT_SIZE) - 10, text_y
 end
 
-function BossDetail:_AddStats(boss, y, width)
-    local stats = get_stats_line(boss)
-    if stats ~= nil then
-        y = UI.add_paragraph(self, 0, y, width, stats, CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 1)
-    end
-    local respawn = GameData.get_respawn_text(boss)
-    if respawn ~= nil then
-        y = UI.add_paragraph(self, 0, y - 2, width, "Respawn: " .. respawn, CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 2)
-    end
-    return y
-end
-
-function BossDetail:_AddMarkButton(boss, view, x, y)
+function BossDetail:_AddMarkButton(entry, view, x, y)
     if not view.can_mark or self.on_mark == nil then
         return
     end
     local is_defeated = view.status == STATUS.DEFEATED
-    local button = self:AddChild(TEMPLATES.StandardButton(function()
-        self.on_mark(boss.id, not is_defeated)
-    end, is_defeated and "Unmark" or "Mark defeated", MARK_BUTTON_SIZE))
+    local button = self.page:AddChild(TEMPLATES.StandardButton(function()
+        self.on_mark(entry.id, not is_defeated)
+    end, is_defeated and "Unmark" or get_words(entry).mark, MARK_BUTTON_SIZE))
     button:SetPosition(x, y)
+    self.scroller:TrackInteractive(button, y)
 end
 
 -------------------------------------------------------------------------------
@@ -184,12 +290,13 @@ end
 -------------------------------------------------------------------------------
 
 function BossDetail:_AddDropSlot(drop, x, y)
-    local slot = self:AddChild(Widget("drop"))
+    local slot = self.page:AddChild(Widget("drop"))
     slot:SetPosition(x, y)
 
     local bg = slot:AddChild(Image(UI.RECIPEBOOK_ATLAS, "ingredient_slot.tex"))
     bg:ScaleToSize(ICON_SIZE, ICON_SIZE)
     bg:SetHoverText(drop.name .. "\n" .. drop.details, { offset_y = 60 })
+    self.scroller:TrackInteractive(bg, y) -- the image with the hover text is what reacts to the mouse
 
     local atlas, tex = GameData.get_item_icon(drop.prefab)
     if atlas ~= nil then
@@ -202,18 +309,22 @@ function BossDetail:_AddDropSlot(drop, x, y)
         label:SetClickable(false)
     end
 
-    local amount = slot:AddChild(Text(CHATFONT, 16, "", UI.TEXT_COLOUR))
+    local amount = slot:AddChild(Text(CHATFONT, 18, "", UI.TEXT_COLOUR))
     amount:SetTruncatedString(drop.amount, ICON_SIZE + ICON_GAP, nil, true)
-    amount:SetPosition(0, -ICON_SIZE / 2 - 9)
+    amount:SetPosition(0, -ICON_SIZE / 2 - 10)
     amount:SetClickable(false)
 end
 
-function BossDetail:_AddDrops(boss, y, width)
-    y = self:_AddSection("Drops", nil, y, width)
+-- Events without a fixed reward have no drops section at all.
+function BossDetail:_AddDrops(entry, words, y, width)
+    local drops = Drops.for_boss(entry)
+    if #drops == 0 and entry.drops_note == nil and Kind.of(entry) == Kind.EVENT then
+        return y
+    end
+    y = self:_AddSection(words.drops, nil, y, width)
 
-    local drops = Drops.for_boss(boss)
-    if #drops == 0 then
-        y = UI.add_paragraph(self, 0, y - 6, width, "No drops.", CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 1)
+    if #drops == 0 and entry.drops_note == nil then
+        y = UI.add_paragraph(self.page, 0, y - 6, width, "No drops.", CHATFONT, UI.BODY_SIZE, UI.TEXT_COLOUR, 1)
     else
         local top = y - 6
         local cell_w = ICON_SIZE + ICON_GAP
@@ -226,13 +337,13 @@ function BossDetail:_AddDrops(boss, y, width)
         end
         y = top - math.ceil(shown / ICONS_PER_ROW) * cell_h
         if #drops > shown then
-            y = UI.add_paragraph(self, 0, y, width, string.format("...and %d more", #drops - shown),
+            y = UI.add_paragraph(self.page, 0, y, width, string.format("...and %d more", #drops - shown),
                 CHATFONT, UI.BODY_SIZE - 2, UI.TEXT_COLOUR, 1)
         end
     end
 
-    if boss.drops_note ~= nil then
-        y = UI.add_paragraph(self, 0, y - 2, width, boss.drops_note, CHATFONT, UI.BODY_SIZE - 2, UI.TEXT_COLOUR, 3)
+    if entry.drops_note ~= nil then
+        y = UI.add_paragraph(self.page, 0, y - 2, width, entry.drops_note, CHATFONT, UI.BODY_SIZE - 2, UI.TEXT_COLOUR, 3)
     end
     return y
 end

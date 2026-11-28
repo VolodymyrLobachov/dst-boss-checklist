@@ -1,15 +1,17 @@
 -- Boss Checklist - which bosses the book reveals. Pure logic, no game calls.
 --
--- Defeated bosses are always revealed. Optional mini-bosses are always revealed and never block
--- anything. Of the remaining bosses only the first `reveal_count` in progression order are
+-- Defeated bosses are always revealed. Events and optional mini-bosses are always revealed and never
+-- block anything. Of the remaining bosses only the first `reveal_count` in progression order are
 -- revealed (so one that can't be reached yet can be skipped); the rest are locked.
+
+local Kind = require("bosschecklist/kind")
 
 local Progression = {}
 
 local STATUS =
 {
     DEFEATED = "defeated",
-    OPTIONAL = "optional",  -- undefeated mini-boss outside the progression
+    OPTIONAL = "optional",  -- undefeated event or mini-boss outside the progression
     NEXT = "next",          -- first undefeated boss
     UPCOMING = "upcoming",  -- revealed ahead of time, after NEXT
     PENDING = "pending",    -- undefeated, in "all visible" mode
@@ -18,7 +20,8 @@ local STATUS =
 Progression.STATUS = STATUS
 
 local function is_optional(boss, config)
-    return boss.optional == true and config.minibosses ~= "progression"
+    local kind = Kind.of(boss)
+    return kind == Kind.EVENT or (kind == Kind.MINIBOSS and config.minibosses ~= "progression")
 end
 
 -- bosses:   array of boss definitions in progression order

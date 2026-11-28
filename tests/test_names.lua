@@ -30,8 +30,8 @@ return function(T)
     end)
 
     T.test("a boss title prefers the fixed title, then title_prefab, then the first prefab", function()
-        T.equal(GameData.get_boss_title({ title = "Twins of Terror", prefabs = { "deerclops" } }), "Twins of Terror")
-        T.equal(GameData.get_boss_title({ title_prefab = "deerclops", prefabs = { "trident" } }), "Deerclops")
-        T.equal(GameData.get_boss_title({ prefabs = { "trident" } }), "Strident Trident")
+        T.equal(GameData.get_title({ title = "Twins of Terror", prefabs = { "deerclops" } }), "Twins of Terror")
+        T.equal(GameData.get_title({ title_prefab = "deerclops", prefabs = { "trident" } }), "Deerclops")
+        T.equal(GameData.get_title({ prefabs = { "trident" } }), "Strident Trident")
     end)
 end

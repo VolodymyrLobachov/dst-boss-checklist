@@ -4,10 +4,10 @@ local STATUS = Progression.STATUS
 -- Five main bosses with two mini-bosses in between, in progression order.
 local BOSSES =
 {
-    { id = "mini1", optional = true },
+    { id = "mini1", kind = "miniboss" },
     { id = "a" },
     { id = "b" },
-    { id = "mini2", optional = true },
+    { id = "mini2", kind = "miniboss" },
     { id = "c" },
     { id = "d" },
     { id = "e" },
@@ -154,5 +154,16 @@ return function(T)
         T.equal(Progression.get_upcoming(all_mode), {})
         local _, done = statuses({ a = 1, b = 1, c = 1, d = 1, e = 1 })
         T.equal(Progression.get_upcoming(done), {})
+    end)
+
+    T.test("events are always shown, never block and never become the current boss", function()
+        local bosses = { { id = "ev1", kind = "event" }, { id = "a" }, { id = "b" }, { id = "c" } }
+        for _, minibosses in ipairs({ "shown", "progression" }) do
+            local state = Progression.compute(bosses, {}, config({ minibosses = minibosses }))
+            T.equal(state.status, { STATUS.OPTIONAL, STATUS.NEXT, STATUS.UPCOMING, STATUS.LOCKED }, minibosses)
+            T.equal(state.current_index, 2)
+        end
+        local state = Progression.compute(bosses, { ev1 = 4 }, config())
+        T.equal(state.status[1], STATUS.DEFEATED)
     end)
 end

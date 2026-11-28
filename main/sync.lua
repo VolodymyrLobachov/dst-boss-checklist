@@ -9,6 +9,7 @@ local require = G.require
 local Codec = require("bosschecklist/codec")
 local Config = require("bosschecklist/config")
 local GameData = require("bosschecklist/gamedata")
+local Kind = require("bosschecklist/kind")
 local Registry = require("bosschecklist/registry")
 local SOURCE = require("components/bosschecklist_tracker").SOURCE
 
@@ -90,10 +91,18 @@ AddModRPCHandler(NAMESPACE, "SetDefeated", function(player, id, is_defeated)
     end
 end)
 
-local function announce_first_kill(id)
-    local boss = Registry.by_id[id]
-    local name = boss ~= nil and GameData.get_boss_title(boss) or id
-    G.TheNet:Announce(string.format("[Boss Checklist] %s has been defeated for the first time!", name))
+-- Events are completed, not defeated.
+local ANNOUNCEMENTS =
+{
+    [Kind.EVENT] = "[Boss Checklist] %s has been completed for the first time!",
+}
+local DEFAULT_ANNOUNCEMENT = "[Boss Checklist] %s has been defeated for the first time!"
+
+local function announce_first_time(id)
+    local entry = Registry.by_id[id]
+    local name = entry ~= nil and GameData.get_title(entry) or id
+    local format = entry ~= nil and ANNOUNCEMENTS[Kind.of(entry)] or DEFAULT_ANNOUNCEMENT
+    G.TheNet:Announce(string.format(format, name))
 end
 
 local function on_tracker_changed(tracker, id, is_defeated, source)
@@ -101,7 +110,7 @@ local function on_tracker_changed(tracker, id, is_defeated, source)
         send_to_shards("SetDefeated", nil, id, is_defeated, tracker:GetDay(id) or 0)
     end
     if is_defeated and source == SOURCE.KILL and Config.announce_kills then
-        announce_first_kill(id)
+        announce_first_time(id)
     end
 end
 

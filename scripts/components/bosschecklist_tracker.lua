@@ -8,7 +8,7 @@ local Codec = require("bosschecklist/codec")
 -- Where a change came from.
 local SOURCE =
 {
-    KILL = "kill",      -- the boss was really defeated on this shard
+    KILL = "kill",      -- the boss was really defeated (or the event really done) on this shard
     MANUAL = "manual",  -- a player marked or unmarked it in the book
     SHARD = "shard",    -- another shard reported it (must not be sent back)
 }
