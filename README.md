@@ -1,5 +1,8 @@
 # Boss Checklist (Don't Starve Together)
 
+[![Steam Workshop](https://img.shields.io/badge/Steam%20Workshop-Boss%20Checklist-1b2838?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3839193777)
+[![Unique visitors](https://img.shields.io/steam/views/3839193777?label=unique%20visitors&logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3839193777)
+
 A checklist and guide book for DST bosses, inspired by Terraria's Boss Checklist.
 
 - **Book**: press **B**, or click the book button in the bottom-right corner (left of the map button). The book opens in the centre of the screen; **Esc** closes it. In a game alone the open book pauses the world, like the Cookbook (when Autopause is on in the game's options). The key, the button and the book size (Default, or Large: as big as the Cookbook) are set by each player for themselves in the main menu (Mods → Boss Checklist → Configure Mod; the world's mod settings do not show them), and take effect the next time you join a world; every other option is set by the host.
