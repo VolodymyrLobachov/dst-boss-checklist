@@ -11,7 +11,7 @@ Open the book (default key: B, or the book button in the bottom-right corner) to
 
 It also tracks events to do once: the Moon Stone, JIMBO, Pearl's Pearl, the Ancient Archive, Wagstaff's experiment, the rifts and Charlie's stage plays, and shows which holidays run in the world and what to do in them.]]
 author = "Renco"
-version = "0.6.1"
+version = "0.6.2"
 
 api_version = 10
 dst_compatible = true
@@ -29,7 +29,14 @@ server_filter_tags = { "boss checklist" }
 icon_atlas = "modicon.xml"
 icon = "modicon.tex"
 
-local keys = { "B", "C", "G", "H", "J", "K", "L", "N", "O", "P", "U", "V", "X", "Z", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" }
+-- Listed by hand: the game runs modinfo.lua without the standard libraries (modindex.lua), so the
+-- letters cannot be built with string.char.
+local keys =
+{
+    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+    "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+    "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+}
 local key_options = {}
 for i = 1, #keys do
     key_options[i] = { description = keys[i], data = keys[i] }
@@ -40,7 +47,7 @@ configuration_options =
     {
         name = "toggle_key",
         label = "Open/close key",
-        hover = "Key that opens and closes the Boss Checklist book. Each player sets this for themselves.",
+        hover = "Key that opens and closes the Boss Checklist book. Each player sets this for themselves. A key the game already uses (for example W, A, S, D to move or P to pause the server) will also do its usual action.",
         options = key_options,
         default = "B",
         client = true,
