@@ -40,6 +40,7 @@
         "SCALEMODE_PROPORTIONAL",
         "MAX_HUD_SCALE",
         "Vector3",
-        "SetAutopaused"
+        "SetAutopaused",
+        "GetPlayerClientTable"
     ]
 }

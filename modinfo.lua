@@ -11,7 +11,7 @@ Open the book (default key: B, or the book button in the bottom-right corner) to
 
 It also tracks events to do once: the Moon Stone, JIMBO, Pearl's Pearl, the Ancient Archive, Wagstaff's experiment, the rifts and Charlie's stage plays, and shows which holidays run in the world and what to do in them.]]
 author = "Renco"
-version = "0.6.0"
+version = "0.6.1"
 
 api_version = 10
 dst_compatible = true

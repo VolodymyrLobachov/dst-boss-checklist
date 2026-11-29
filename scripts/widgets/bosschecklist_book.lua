@@ -65,6 +65,9 @@ local BUTTON_SIZE = 64
 local COOKBOOK_H = 550
 local LARGE_SCALE = COOKBOOK_H / BOOK_H
 
+-- How often (seconds) the open book checks whether the player is still alone in the world.
+local AUTOPAUSE_CHECK_PERIOD = 1
+
 local BossChecklistBook = Class(Widget, function(self, owner, request_set_defeated)
     Widget._ctor(self, "BossChecklistBook")
     self.owner = owner
@@ -86,6 +89,7 @@ local BossChecklistBook = Class(Widget, function(self, owner, request_set_defeat
 
     -- In a game alone the book pauses the world while it is open, like the Cookbook does.
     self.autopaused = false
+    self.autopause_check_timer = 0
     -- If the HUD goes away with the book open (death, leaving), let the world run again.
     self.inst:ListenForEvent("onremove", function() self:_SetAutopaused(false) end)
 
@@ -310,8 +314,8 @@ function BossChecklistBook:IsMouseOver()
     return self:IsOpen() and self.book.focus == true
 end
 
--- The game counts these requests and pauses only in a game alone with Autopause on in its options
--- (mainfunctions.lua, SetAutopaused / DoAutopause), so every request is undone exactly once.
+-- The game counts these requests (mainfunctions.lua, SetAutopaused / DoAutopause), so every
+-- request is undone exactly once. It also needs Autopause on in the game's options.
 function BossChecklistBook:_SetAutopaused(paused)
     if paused ~= self.autopaused then
         self.autopaused = paused
@@ -319,17 +323,42 @@ function BossChecklistBook:_SetAutopaused(paused)
     end
 end
 
+-- Alone in the world: the same test the game's pause menu uses to say it will auto-pause
+-- (screens/redux/pausescreen.lua). With other players the world must keep running for them.
+local function is_alone()
+    return #GetPlayerClientTable() == 1
+end
+
+-- The book pauses the world only while it is open and nobody else is playing. Players can join
+-- or leave while it is open, so this is checked again every second (see OnUpdate).
+function BossChecklistBook:_RefreshAutopause()
+    self:_SetAutopaused(self:IsOpen() and is_alone())
+end
+
+-- Runs every frame while the book is open, also while the world is paused (it is a UI update,
+-- not a sim task, which would stop with the world).
+function BossChecklistBook:OnUpdate(dt)
+    self.autopause_check_timer = self.autopause_check_timer - dt
+    if self.autopause_check_timer <= 0 then
+        self.autopause_check_timer = AUTOPAUSE_CHECK_PERIOD
+        self:_RefreshAutopause()
+    end
+end
+
 -- Opens the book on the next boss to defeat (the last boss once every boss is defeated), or on
 -- the first row when the tab does not show bosses.
 function BossChecklistBook:Open()
     self.book:Show()
-    self:_SetAutopaused(true)
+    self:_RefreshAutopause()
+    self.autopause_check_timer = AUTOPAUSE_CHECK_PERIOD
+    self:StartUpdating()
     local entry = self.entries[self.state.current_index or #Registry.bosses]
     self:SelectEntry(entry ~= nil and entry.id or nil)
 end
 
 function BossChecklistBook:Close()
     self.book:Hide()
+    self:StopUpdating()
     self:_SetAutopaused(false)
 end
 
