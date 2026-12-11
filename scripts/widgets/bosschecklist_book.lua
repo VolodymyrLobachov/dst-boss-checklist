@@ -14,6 +14,7 @@ local BookList = require "bosschecklist/booklist"
 local Codec = require "bosschecklist/codec"
 local Config = require "bosschecklist/config"
 local GameData = require "bosschecklist/gamedata"
+local PearlTasks = require "bosschecklist/pearl_tasks"
 local Progression = require "bosschecklist/progression"
 local Registry = require "bosschecklist/registry"
 local UI = require "bosschecklist/ui"
@@ -71,6 +72,7 @@ local BossChecklistBook = Class(Widget, function(self, owner, request_set_defeat
     self.request_set_defeated = request_set_defeated -- fn(entry_id, is_defeated): asks the server
     self.entries = Registry.list
     self.defeated = {}  -- [entry_id] = day, as replicated by the server
+    self.pearl = nil    -- Pearl's task progress (bosschecklist/pearl_tasks), nil until known
     self.state = Progression.compute(self.entries, self.defeated, Config)
     self.holidays = Registry.holidays
     -- Holidays are set in the world settings, so they do not change while the world runs.
@@ -104,8 +106,10 @@ local BossChecklistBook = Class(Widget, function(self, owner, request_set_defeat
     -- The server replicates the defeated list through a netvar on the world network entity.
     if TheWorld ~= nil and TheWorld.net ~= nil then
         self.inst:ListenForEvent("bosschecklist_dirty", function() self:OnDefeatedChanged() end, TheWorld.net)
+        self.inst:ListenForEvent("bosschecklist_pearl_dirty", function() self:OnPearlChanged() end, TheWorld.net)
     end
     self:OnDefeatedChanged()
+    self:OnPearlChanged()
 end)
 
 -------------------------------------------------------------------------------
@@ -359,6 +363,15 @@ function BossChecklistBook:OnDefeatedChanged()
     end
 end
 
+function BossChecklistBook:OnPearlChanged()
+    local net = TheWorld ~= nil and TheWorld.net or nil
+    local netvar = net ~= nil and net.bosschecklist_pearl or nil
+    self.pearl = PearlTasks.decode(netvar ~= nil and netvar:value() or nil)
+    if self:IsOpen() then
+        self:RefreshDetail()
+    end
+end
+
 function BossChecklistBook:_BuildRows()
     return BookList.build(self.entries, self.tab, self.holidays, self.active_holidays)
 end
@@ -414,6 +427,7 @@ function BossChecklistBook:RefreshDetail()
         defeated_day = self.defeated[entry.id],
         can_mark = Config.can_mark(TheNet:GetIsServerAdmin()),
         upcoming_names = self:_GetUpcomingNames(),
+        pearl_tasks = entry.pearl_tasks and self.pearl or nil,
     })
 end
 

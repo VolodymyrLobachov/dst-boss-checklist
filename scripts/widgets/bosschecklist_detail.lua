@@ -21,6 +21,7 @@ local ScrollPage = require "widgets/bosschecklist_scrollpage"
 local Drops = require "bosschecklist/drops"
 local GameData = require "bosschecklist/gamedata"
 local Kind = require "bosschecklist/kind"
+local PearlTasks = require "bosschecklist/pearl_tasks"
 local UI = require "bosschecklist/ui"
 local STATUS = require("bosschecklist/progression").STATUS
 
@@ -36,6 +37,8 @@ local ICON_SIZE, ICON_GAP = 56, 6
 local ICONS_PER_ROW = 8
 local MAX_DROP_ROWS = 2
 local MARK_BUTTON_SIZE = { 150, 40 }
+local TASK_CHECK_SIZE = 28       -- the check mark right of a done task
+local TASK_GAP = 6
 
 local STATUS_TEXT =
 {
@@ -136,7 +139,9 @@ local BossDetail = Class(Widget, function(self, width, height, on_mark)
 end)
 
 -- view: { status = STATUS.*, defeated_day = number or nil, can_mark = bool,
---         upcoming_names = array of boss titles shown in the hint of a locked boss }
+--         upcoming_names = array of boss titles shown in the hint of a locked boss,
+--         pearl_tasks = Pearl's progress (bosschecklist/pearl_tasks) for an entry with pearl_tasks,
+--                       nil while it is not known }
 function BossDetail:ShowEntry(entry, view)
     self.scroller:Clear()
     if view.status == STATUS.LOCKED then
@@ -212,6 +217,9 @@ function BossDetail:_BuildRevealed(entry, view)
     self:_AddMarkButton(entry, view, PORTRAIT_SIZE + 15 + MARK_BUTTON_SIZE[1] / 2, lines_bottom - MARK_BUTTON_SIZE[2] / 2 - 4)
     y = math.min(y, lines_bottom - (view.can_mark and MARK_BUTTON_SIZE[2] + 8 or 0) - 10)
     y = self:_AddSection(words.how, entry.summon or "?", y, width, 7)
+    if entry.pearl_tasks then
+        y = self:_AddPearlTasks(view.pearl_tasks, y, width)
+    end
     y = self:_AddDrops(entry, words, y, width)
     if entry.tips ~= nil then
         y = self:_AddSection("Tips", entry.tips, y, width, 3)
@@ -283,6 +291,52 @@ function BossDetail:_AddMarkButton(entry, view, x, y)
     end, is_defeated and "Unmark" or get_words(entry).mark, MARK_BUTTON_SIZE))
     button:SetPosition(x, y)
     self.scroller:TrackInteractive(button, y)
+end
+
+-------------------------------------------------------------------------------
+-- Pearl's tasks
+-------------------------------------------------------------------------------
+
+local NO_PEARL_DATA = "Pearl's progress is not known yet. It appears once she is loaded on the surface."
+
+local function get_task_title(task, state)
+    if task.id == PearlTasks.HEAVY_FISH_ID and not state.done[task.id] then
+        return string.format("%s (%d / %d)", task.title, state.heavy_fish, PearlTasks.HEAVY_FISH_NEEDED)
+    end
+    return task.title
+end
+
+-- One task: its title and how to do it, with a check mark on the right when it is done (the same
+-- place as in the list on the left page).
+function BossDetail:_AddTask(task, state, y, width)
+    local is_done = state.done[task.id] == true
+    if is_done then
+        local check = self.page:AddChild(Image(UI.CHECKMARK_ATLAS, UI.CHECKMARK_TEX))
+        check:ScaleToSize(TASK_CHECK_SIZE, TASK_CHECK_SIZE)
+        check:SetClickable(false)
+        check:SetPosition(width - TASK_CHECK_SIZE / 2, y - TASK_CHECK_SIZE / 2)
+    end
+
+    local text_w = width - TASK_CHECK_SIZE - 8
+    local text_y = UI.add_paragraph(self.page, 0, y, text_w, get_task_title(task, state),
+        CHATFONT, UI.BODY_SIZE, is_done and UI.DEFEATED_COLOUR or UI.HEADER_COLOUR, 2)
+    text_y = UI.add_paragraph(self.page, 0, text_y, text_w, task.how,
+        CHATFONT, UI.BODY_SIZE - 4, UI.TEXT_COLOUR, 3)
+    return math.min(text_y, y - (is_done and TASK_CHECK_SIZE or 0)) - TASK_GAP
+end
+
+-- "Her tasks": friendship level, how many tasks are done, then every task.
+function BossDetail:_AddPearlTasks(state, y, width)
+    if state == nil then
+        return self:_AddSection("Her tasks", NO_PEARL_DATA, y, width, 3)
+    end
+    local summary = string.format("Friendship: %d / %d   Tasks done: %d / %d", state.level,
+        PearlTasks.MAX_LEVEL, PearlTasks.count_done(state), #PearlTasks.list)
+    y = self:_AddSection("Her tasks", summary, y, width, 2) - TASK_GAP
+    for _, task in ipairs(PearlTasks.list) do
+        y = self:_AddTask(task, state, y, width)
+    end
+    return y
 end
 
 -------------------------------------------------------------------------------

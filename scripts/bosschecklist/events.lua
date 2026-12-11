@@ -12,6 +12,7 @@ see bosschecklist/bosses). Fields of their own:
               event   the game event to listen for on it; without `event`, the prefab appearing
                       in the world is the event (e.g. Pearl's Pearl, which only Pearl gives)
               check   optional fn(inst, data): the event only counts when it returns true
+  pearl_tasks  optional, true: the page also shows Pearl's task checklist (main/pearl.lua)
 
 Every `check` reads game objects defensively: anything missing means "not this time", never an
 error, because these are game internals that an update may change.
@@ -120,10 +121,11 @@ local EVENTS =
         category = "Event",
         location = "Ocean: Pearl's island",
         when = "Any time",
-        summon = "Pearl, the Crabby Hermit, lives on an island in the ocean. Do the tasks she asks for to win her friendship. Once she likes you as much as she can and her house is fully repaired, she gives you her Pearl.",
+        summon = "Pearl, the Crabby Hermit, lives on an island in the ocean. Each of her tasks done for the first time raises her friendship by one level. At level 10, with her house fully fixed, she gives you her Pearl.",
         tips = "Her Pearl is what starts the fight with the Crab King.",
         -- prefabs/hermitcrab.lua: she spawns "hermit_pearl" once (inst.pearlgiven); nothing else makes one.
         detect = { prefab = "hermit_pearl" },
+        pearl_tasks = true, -- the page shows her task checklist (bosschecklist/pearl_tasks)
     },
     {
         id = "archive",

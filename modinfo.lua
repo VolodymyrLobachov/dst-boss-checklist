@@ -9,9 +9,9 @@ Open the book (default key: B, or the book button in the bottom-right corner) to
 - health and damage
 - whether it has been defeated in this world (shared by all players and shards)
 
-It also tracks events to do once: the Moon Stone, JIMBO, Pearl's Pearl, the Ancient Archive, Wagstaff's experiment, the rifts and Charlie's stage plays, and shows which holidays run in the world and what to do in them.]]
+It also tracks events to do once: the Moon Stone, JIMBO, Pearl's Pearl (with a checklist of all her tasks), the Ancient Archive, Wagstaff's experiment, the rifts and Charlie's stage plays, and shows which holidays run in the world and what to do in them.]]
 author = "Renco"
-version = "0.6.2"
+version = "0.7.0"
 
 api_version = 10
 dst_compatible = true

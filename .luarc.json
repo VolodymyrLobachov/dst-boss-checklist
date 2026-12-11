@@ -26,6 +26,8 @@
         "TheWorld",
         "TheNet",
         "TheSim",
+        "TheShard",
+        "GetShardModRPC",
         "STRINGS",
         "TUNING",
         "LootTables",

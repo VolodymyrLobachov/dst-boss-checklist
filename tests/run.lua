@@ -74,7 +74,7 @@ end
 
 require("fakes").install()
 
-local SUITES = { "test_codec", "test_config", "test_progression", "test_drops", "test_names", "test_tracker", "test_bosses", "test_booklist", "test_events", "test_holidays", "test_defeat_rule" }
+local SUITES = { "test_codec", "test_config", "test_progression", "test_drops", "test_names", "test_tracker", "test_bosses", "test_booklist", "test_events", "test_holidays", "test_defeat_rule", "test_pearl_tasks" }
 for _, name in ipairs(SUITES) do
     require(name)(T)
 end

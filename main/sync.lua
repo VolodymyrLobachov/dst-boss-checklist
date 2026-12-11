@@ -11,10 +11,10 @@ local Config = require("bosschecklist/config")
 local GameData = require("bosschecklist/gamedata")
 local Kind = require("bosschecklist/kind")
 local Registry = require("bosschecklist/registry")
+local ShardRpc = require("bosschecklist/shard_rpc")
 local SOURCE = require("components/bosschecklist_tracker").SOURCE
 
 local NAMESPACE = Config.RPC_NAMESPACE
-local STARTUP_SYNC_DELAY = 5 -- seconds; gives the other shards time to connect
 
 -- The tracker only exists on the server (master sim).
 local function get_tracker()
@@ -28,19 +28,6 @@ end
 AddPrefabPostInit("forest_network", add_net_var)
 AddPrefabPostInit("cave_network", add_net_var)
 
-local function is_from_this_shard(shard_id)
-    return G.TheShard ~= nil and tostring(shard_id) == tostring(G.TheShard:GetShardId())
-end
-
--- Sends a shard RPC to one shard, or to all other shards when shard_id is nil.
--- Protected call: in a world without caves there is nobody to send to.
-local function send_to_shards(rpc_name, shard_id, ...)
-    local ok, err = G.pcall(SendModRPCToShard, G.GetShardModRPC(NAMESPACE, rpc_name), shard_id, ...)
-    if not ok then
-        print("[Boss Checklist] Shard RPC failed: " .. tostring(err))
-    end
-end
-
 local function merge_from_shard(tracker, encoded)
     for id, day in pairs(Codec.decode(encoded)) do
         if Registry.by_id[id] ~= nil then
@@ -51,7 +38,7 @@ end
 
 AddShardModRPCHandler(NAMESPACE, "SetDefeated", function(shard_id, id, is_defeated, day)
     local tracker = get_tracker()
-    if tracker == nil or is_from_this_shard(shard_id) or Registry.by_id[id] == nil then
+    if tracker == nil or ShardRpc.is_from_this_shard(shard_id) or Registry.by_id[id] == nil then
         return
     end
     if is_defeated then
@@ -63,13 +50,13 @@ end)
 
 AddShardModRPCHandler(NAMESPACE, "SyncAll", function(shard_id, encoded, wants_reply)
     local tracker = get_tracker()
-    if tracker == nil or is_from_this_shard(shard_id) then
+    if tracker == nil or ShardRpc.is_from_this_shard(shard_id) then
         return
     end
     merge_from_shard(tracker, encoded)
     if wants_reply then
         -- Reply only to the shard that asked, and without asking back, so this never loops.
-        send_to_shards("SyncAll", shard_id, tracker:GetSerialized(), false)
+        ShardRpc.send("SyncAll", shard_id, tracker:GetSerialized(), false)
     end
 end)
 
@@ -107,7 +94,7 @@ end
 
 local function on_tracker_changed(tracker, id, is_defeated, source)
     if source ~= SOURCE.SHARD then
-        send_to_shards("SetDefeated", nil, id, is_defeated, tracker:GetDay(id) or 0)
+        ShardRpc.send("SetDefeated", nil, id, is_defeated, tracker:GetDay(id) or 0)
     end
     if is_defeated and source == SOURCE.KILL and Config.announce_kills then
         announce_first_time(id)
@@ -126,7 +113,7 @@ AddPrefabPostInit("world", function(inst)
     inst:DoTaskInTime(0, function()
         tracker:Replicate()
     end)
-    inst:DoTaskInTime(STARTUP_SYNC_DELAY, function()
-        send_to_shards("SyncAll", nil, tracker:GetSerialized(), true)
+    inst:DoTaskInTime(ShardRpc.STARTUP_DELAY, function()
+        ShardRpc.send("SyncAll", nil, tracker:GetSerialized(), true)
     end)
 end)
