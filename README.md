@@ -55,7 +55,7 @@ scripts/widgets/bosschecklist_detail.lua  right page: one boss in detail
 - **Health, damage and portraits** come from the game's Scrapbook data (`screens/redux/scrapbookdata`).
 - **Drop amounts** are shown as `x2` (always 2), `x4-8` (4 always, up to 8 with luck) or `33%` (a single chance). Hover an icon for the full breakdown; `*` marks a drop with a condition.
 - **Drops** are read live from the game's `LootTables`, so drop chances follow game updates. Bosses whose loot is built in code (Klaus, Ancient Fuelweaver, Frostjaw) use `extra_drops` instead.
-- **Summon and tips text** is written by hand in `bosses.lua`. It was checked against the game's Lua scripts (build 762172).
+- **Summon and tips text** is written by hand in `bosses.lua`. It was checked against the game's Lua scripts (build 762172; Winter's Feast, Frostjaw and Umbral Abomination: build 768999).
 
 ### How kills are detected
 A boss counts as defeated when one of these happens:

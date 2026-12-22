@@ -176,6 +176,7 @@ local BOSSES =
         {
             { prefab = "chesspiece_sharkboi_sketch" },
             { prefab = "bootleg" },
+            { prefab = "iceskaterhat", note = "For one more heavy ocean fish after his five usual trades." },
         },
         drops_note = "Frostjaw does not drop loot. After he gives up, trade him ocean fish weighing 150 or more for rewards. Heavier fish give more rewards.",
         category = "Ocean Boss",
@@ -754,7 +755,7 @@ local BOSSES =
         title_prefab = "shrouden",
         prefabs = { "shrouden" },
         scrapbook = "shrouden",
-        loot_table = "shrouden",
+        loot_table = { "shrouden", "shrouden2" }, -- drops both, one after the other (SGshrouden.lua)
         category = "Shadow Boss",
         location = "Caves: Atrium",
         when = "Any season",

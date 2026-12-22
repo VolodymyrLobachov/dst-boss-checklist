@@ -14,7 +14,8 @@ Fields:
   todo           what to do, one short line each
   tips           optional
 
-Facts were checked against the game's Lua scripts (build 762172). Every "Year of the..." shrine
+Facts were checked against the game's Lua scripts (build 762172; Winter's Feast: build
+768999, prefabs/wintersfeastcandle.lua). Every "Year of the..." shrine
 costs 4 Gold Nuggets and 2 Boards and only unlocks its recipes after an offering (recipes.lua,
 prefabs/*shrine.lua).
 ]]
@@ -45,12 +46,13 @@ local HOLIDAYS =
         summary = "A festival of decorated trees, gifts and shared meals.",
         todo =
         {
-            "Plant a Pine Cone or Birchnut in a Festive Tree Planter and decorate the tree with ornaments.",
-            "Sleep near the decorated tree at night to find gifts under it. A fully decorated tree gives better ones.",
-            "Creatures drop ornaments and festive food; bosses drop an ornament of their own.",
-            "Cook festive dishes in a Masonry Oven and share them at a Winter's Feast Table.",
+            "Decorate a tree in a Festive Tree Planter and sleep near it to get gifts.",
+            "Collect ornaments and festive food from creatures and bosses.",
+            "Cook in a Masonry Oven and share the dishes at a Winter's Feast Table.",
+            "Break Gingerbread Pig Houses for Holiday Cheer.",
+            "Defend a Winter's Feast Candle from Bell Hum Bugs for six nights to earn rewards.",
         },
-        tips = "Klaus's Loot Stash holds extra festive loot.",
+        tips = "Stay near the candle, or it goes out. Klaus's Loot Stash holds extra festive loot.",
     },
     {
         id = "crow_carnival",
